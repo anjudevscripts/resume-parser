@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Resume Parser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; min-height: 100vh; }
+
+    header {
+      background: linear-gradient(135deg, #2d3748, #4a5568);
+      color: white; padding: 24px 40px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
+    header a { color: #90cdf4; text-decoration: none; font-size: 0.9rem; }
+
+    main { max-width: 860px; margin: 40px auto; padding: 0 20px; }
+
+    .upload-card {
+      background: white; border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 40px; text-align: center; margin-bottom: 32px;
+    }
+    .upload-card h2 { font-size: 1.3rem; margin-bottom: 8px; color: #2d3748; }
+    .upload-card p  { color: #718096; margin-bottom: 28px; font-size: 0.95rem; }
+
+    .drop-zone {
+      border: 2px dashed #cbd5e0; border-radius: 12px;
+      padding: 48px 20px; cursor: pointer; transition: all 0.2s;
+      background: #f7fafc;
+    }
+    .drop-zone:hover, .drop-zone.dragging { border-color: #4299e1; background: #ebf8ff; }
+    .drop-zone .icon { font-size: 3rem; margin-bottom: 12px; }
+    .drop-zone p { color: #718096; margin-bottom: 12px; }
+    .drop-zone input { display: none; }
+
+    .btn {
+      display: inline-block; padding: 12px 28px;
+      background: #4299e1; color: white; border: none;
+      border-radius: 8px; font-size: 1rem; font-weight: 600;
+      cursor: pointer; transition: background 0.2s; text-decoration: none;
+    }
+    .btn:hover { background: #3182ce; }
+    .btn-outline {
+      background: transparent; border: 2px solid #4299e1; color: #4299e1;
+    }
+    .btn-outline:hover { background: #4299e1; color: white; }
+
+    #result { display: none; }
+    .result-card {
+      background: white; border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 36px; margin-bottom: 24px;
+    }
+    .result-card h3 { font-size: 1.2rem; color: #2d3748; margin-bottom: 20px;
+      padding-bottom: 12px; border-bottom: 2px solid #e2e8f0; }
+
+    .field { margin-bottom: 16px; }
+    .field label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6px; color: #718096; display: block; margin-bottom: 4px; }
+    .field .value { font-size: 1rem; color: #2d3748; font-weight: 500; }
+
+    .skills-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .skill-tag {
+      background: #ebf8ff; color: #2b6cb0; padding: 4px 12px;
+      border-radius: 20px; font-size: 0.85rem; font-weight: 500;
+    }
+
+    .edu-list { list-style: none; }
+    .edu-list li { padding: 8px 0; border-bottom: 1px solid #f0f4f8;
+      color: #4a5568; font-size: 0.95rem; }
+    .edu-list li:last-child { border-bottom: none; }
+
+    .loading { display: none; text-align: center; padding: 40px; }
+    .spinner {
+      width: 40px; height: 40px; border: 4px solid #e2e8f0;
+      border-top-color: #4299e1; border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg { background: #fff5f5; border: 1px solid #fed7d7;
+      color: #c53030; padding: 16px; border-radius: 8px; margin-top: 16px; display: none; }
+
+    .actions { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📄 Automated Resume Parser</h1>
+  <a href="/resumes">View All Resumes →</a>
+</header>
+
+<main>
+  <div class="upload-card">
+    <h2>Upload a Resume</h2>
+    <p>Extract candidate details automatically — name, skills, education & more.</p>
+
+    <div class="drop-zone" id="dropZone">
+      <div class="icon">📎</div>
+      <p>Drag & drop a PDF or TXT file here</p>
+      <label class="btn btn-outline" style="margin-top:8px">
+        Browse File
+        <input type="file" id="fileInput" accept=".pdf,.txt" />
+      </label>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Parsing resume…</p>
+    </div>
+  </div>
+
+  <div id="result">
+    <div class="result-card">
+      <h3>👤 Candidate Information</h3>
+      <div class="field">
+        <label>Full Name</label>
+        <div class="value" id="resName">—</div>
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <div class="value" id="resEmail">—</div>
+      </div>
+      <div class="field">
+        <label>Phone</label>
+        <div class="value" id="resPhone">—</div>
+      </div>
+      <div class="field">
+        <label>Years of Experience</label>
+        <div class="value" id="resExp">—</div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>🛠 Skills Detected</h3>
+      <div class="skills-list" id="resSkills"></div>
+    </div>
+
+    <div class="result-card">
+      <h3>🎓 Education</h3>
+      <ul class="edu-list" id="resEdu"></ul>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="resetForm()">Parse Another Resume</button>
+      <a href="/resumes" class="btn btn-outline">View All Records</a>
+    </div>
+  </div>
+</main>
+
+<script>
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('dragging');
+    if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) uploadFile(fileInput.files[0]); });
+
+  function uploadFile(file) {
+    document.getElementById('errorMsg').style.display = 'none';
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('loading').style.display = 'block';
+
+    const fd = new FormData();
+    fd.append('resume', file);
+
+    fetch('/upload', { method: 'POST', body: fd })
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('loading').style.display = 'none';
+        if (data.error) { showError(data.error); return; }
+        showResult(data.data);
+      })
+      .catch(() => { document.getElementById('loading').style.display = 'none'; showError('Upload failed. Please try again.'); });
+  }
+
+  function showResult(d) {
+    document.getElementById('resName').textContent  = d.name  || '—';
+    document.getElementById('resEmail').textContent = d.email || '—';
+    document.getElementById('resPhone').textContent = d.phone || '—';
+    document.getElementById('resExp').textContent   = d.experience_years ? d.experience_years + ' years' : '—';
+
+    const skillsEl = document.getElementById('resSkills');
+    skillsEl.innerHTML = d.skills.length
+      ? d.skills.map(s => `<span class="skill-tag">${s}</span>`).join('')
+      : '<span style="color:#718096">No skills detected</span>';
+
+    const eduEl = document.getElementById('resEdu');
+    eduEl.innerHTML = d.education.length
+      ? d.education.map(e => `<li>🎓 ${e}</li>`).join('')
+      : '<li style="color:#718096">No education info detected</li>';
+
+    document.getElementById('result').style.display = 'block';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = '⚠ ' + msg;
+    el.style.display = 'block';
+  }
+
+  function resetForm() {
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('errorMsg').style.display = 'none';
+    fileInput.value = '';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>All Resumes – Resume Parser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; }
+    header { background: linear-gradient(135deg,#2d3748,#4a5568); color: white;
+      padding: 24px 40px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 1.6rem; font-weight: 700; }
+    header a { color: #90cdf4; text-decoration: none; font-size: 0.9rem; }
+    main { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+    .search-bar { margin-bottom: 24px; }
+    .search-bar input {
+      width: 100%; padding: 14px 20px; font-size: 1rem;
+      border: 2px solid #e2e8f0; border-radius: 10px; outline: none; background: white;
+    }
+    .search-bar input:focus { border-color: #4299e1; }
+    .card { background: white; border-radius: 14px; padding: 28px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07); margin-bottom: 20px; }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+    .card-header h3 { font-size: 1.2rem; color: #2d3748; }
+    .card-header .date { font-size: 0.8rem; color: #a0aec0; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .info-item label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; color: #718096; display: block; margin-bottom: 2px; }
+    .info-item span { font-size: 0.95rem; color: #4a5568; }
+    .skills-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .skill-tag { background: #ebf8ff; color: #2b6cb0; padding: 3px 10px;
+      border-radius: 20px; font-size: 0.8rem; font-weight: 500; }
+    .empty { text-align: center; padding: 60px; color: #718096; }
+    .empty .icon { font-size: 3rem; margin-bottom: 12px; }
+    .count { color: #718096; font-size: 0.9rem; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📋 All Parsed Resumes</h1>
+  <a href="/">← Upload New Resume</a>
+</header>
+<main>
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="🔍  Search by name, email, or skill…" oninput="filterCards()"/>
+  </div>
+  <div class="count" id="countLabel"></div>
+  <div id="cardContainer">
+    {% if resumes %}
+      {% for r in resumes %}
+      <div class="card" data-name="{{ r.name|lower }}" data-email="{{ r.email|lower if r.email else '' }}" data-skills="{{ r.skills|join(' ')|lower }}">
+        <div class="card-header">
+          <h3>{{ r.name }}</h3>
+          <span class="date">{{ r.uploaded_at }}</span>
+        </div>
+        <div class="info-grid">
+          <div class="info-item"><label>Email</label><span>{{ r.email or '—' }}</span></div>
+          <div class="info-item"><label>Phone</label><span>{{ r.phone or '—' }}</span></div>
+          <div class="info-item"><label>Experience</label><span>{{ r.experience_years ~ ' years' if r.experience_years else '—' }}</span></div>
+          <div class="info-item"><label>File</label><span>{{ r.filename }}</span></div>
+        </div>
+        {% if r.education %}
+        <div style="margin-bottom:14px">
+          <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#718096;margin-bottom:6px">Education</div>
+          {% for e in r.education[:2] %}<div style="font-size:0.9rem;color:#4a5568;margin-bottom:3px">🎓 {{ e }}</div>{% endfor %}
+        </div>
+        {% endif %}
+        {% if r.skills %}
+        <div class="skills-list">{% for s in r.skills[:10] %}<span class="skill-tag">{{ s }}</span>{% endfor %}
+          {% if r.skills|length > 10 %}<span class="skill-tag">+{{ r.skills|length - 10 }} more</span>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty"><div class="icon">📂</div><p>No resumes parsed yet. <a href="/">Upload one!</a></p></div>
+    {% endif %}
+  </div>
+</main>
+<script>
+  const cards = document.querySelectorAll('.card');
+  document.getElementById('countLabel').textContent = cards.length + ' resume(s) found';
+
+  function filterCards() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    let visible = 0;
+    cards.forEach(c => {
+      const match = !q || c.dataset.name.includes(q) || c.dataset.email.includes(q) || c.dataset.skills.includes(q);
+      c.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+    document.getElementById('countLabel').textContent = visible + ' resume(s) found';
+  }
+</script>
+</body>
+</html>
